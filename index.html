@@ -114,30 +114,50 @@
 
     
   <script>
-  const intro = document.getElementById("intro");
-  const video = document.getElementById("introVideo");
 
-  const fadeDuration = 0.9; // seconds (match CSS)
-  const fadeStartTime = video.duration - 0.9; 
-  // fade begins 2 seconds before video ends
+const intro = document.getElementById("intro");
+const video = document.getElementById("introVideo");
 
-  video.addEventListener("loadedmetadata", () => {
-    const startFadeAt = video.duration - 0.9; 
-    // change 2 to however early you want
+const fadeDuration = 0.9;
+let hasFaded = false;
 
-    let hasFaded = false;
-  video.addEventListener("timeupdate", () => {
-    if (!hasFaded && video.currentTime >= startFadeAt) {
+function hideIntro() {
+    if (hasFaded) return;
     hasFaded = true;
+
     intro.classList.add("fade-out");
 
     setTimeout(() => {
-      intro.style.display = "none";
-      document.body.style.overflow = "auto";
+        intro.style.display = "none";
+        document.body.style.overflow = "auto";
     }, fadeDuration * 1000);
-  }
+}
+
+function startVideoFade() {
+    if (!Number.isFinite(video.duration) || video.duration === 0) return;
+
+    if (video.currentTime >= video.duration - fadeDuration) {
+        hideIntro();
+    }
+}
+
+video.addEventListener("loadedmetadata", () => {
+    video.addEventListener("timeupdate", startVideoFade);
 });
-  });
+
+video.addEventListener("ended", hideIntro);
+video.addEventListener("error", hideIntro);
+
+// Failsafe if the video cannot load or play
+const fallback = setTimeout(hideIntro, 10000);
+
+video.play().then(() => {
+    // Video successfully started
+}).catch(() => {
+    clearTimeout(fallback);
+    hideIntro();
+});
+
 </script>
     </body>
 </html>
